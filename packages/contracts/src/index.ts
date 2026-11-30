@@ -127,6 +127,13 @@ export const listQuerySchema = z.object({
   q: z.string().trim().max(200).refine(value=>!value.includes(String.fromCharCode(0))).default(''),
 });
 export const orderQuerySchema = listQuerySchema.extend({ status: z.enum(stages).optional() });
+export const quickSearchQuerySchema=z.object({q:z.string().max(100).refine(value=>!/[\u0000-\u001f\u007f-\u009f]/.test(value),'Недопустимые символы в поиске').trim().min(1)}).strict();
+export type QuickSearchQuery=z.infer<typeof quickSearchQuerySchema>;
+export interface QuickSearchResult {
+ orders:{id:string;number:number;title:string;status:Stage;clientName:string}[];
+ clients:{id:string;name:string;company:string;phone:string}[];
+ moreOrders:boolean;moreClients:boolean;
+}
 export const auditQuerySchema = listQuerySchema.omit({ q:true }).extend({
   entityType: z.enum(['ORDER','CLIENT','ORGANIZATION','PAYMENT','EXPENSE','DOCUMENT','TASK','TEAM','ACCOUNT','PRIVACY_REQUEST','WORK_TIME']).optional(),
   entityId: z.uuid().optional(),

@@ -9,7 +9,7 @@ import { Database } from '../../database/database.service';
 import { AuthRequest, SessionGuard } from '../../auth/session.guard';
 import { CrmService } from './crm.service';
 import { SearchService } from './search.service';
-import {actCreationSchema} from '@tirek/contracts';
+import {actCreationSchema,quickSearchQuerySchema} from '@tirek/contracts';
 
 @ApiTags('CRM')
 @Controller()
@@ -17,6 +17,7 @@ import {actCreationSchema} from '@tirek/contracts';
 export class ApiController {
   constructor(private readonly db: Database, private readonly crm: CrmService, private readonly search:SearchService) {}
   @Get('dashboard') dashboard(@Req() req: AuthRequest) { return this.crm.dashboard(req.user.organizationId); }
+  @Get('search/quick') quickSearch(@Req() req:AuthRequest,@Query() query:unknown){return this.search.quick(req.user.organizationId,quickSearchQuerySchema.parse(query));}
   @Get('organization') organization(@Req() req: AuthRequest) { return this.db.client.organization.findUniqueOrThrow({ where: { id: req.user.organizationId }, select: { name: true, address: true, businessId: true, bankName:true,iban:true,bic:true,version:true } }); }
   @Patch('organization') updateOrganization(@Req() req: AuthRequest, @Body() body: unknown) {
     return this.crm.updateOrganization(req.user.organizationId,updateOrganizationSchema.parse(body),req.user);

@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {Users,Wallet,CreditCard,ReceiptText} from 'lucide-react';
 import type {Client,ClientOrderRow,ClientOverviewPage} from '@tirek/contracts';
 import {stages,stageLabels} from '@tirek/contracts';
@@ -8,11 +8,12 @@ import {usePage} from '../lib/use-page';
 import {Empty,ModalShell,SearchBox,Stat,Status} from '../components/ui';
 import {Pagination} from '../components/pagination';
 
-export function ClientOverview({id,revision,onClose,onOrder,onEdit}:{id:string;revision:unknown;onClose:()=>void;onOrder:(id:string)=>void;onEdit:(client:Client)=>void}){
+export function ClientOverview({id,revision,onClose,onOrder,onEdit,onAccessLost}:{id:string;revision:unknown;onClose:()=>void;onOrder:(id:string)=>void;onEdit:(client:Client)=>void;onAccessLost?:()=>void}){
  const {t,formatMoney,formatDate}=useI18n();
  const [q,setQ]=useState(''),[page,setPage]=useState(1),[status,setStatus]=useState(''),[unpaid,setUnpaid]=useState(false);
  const query=new URLSearchParams({q,page:String(page),...(status?{status}:{}),...(unpaid?{unpaid:'true'}:{})}).toString();
- const {result,error,busy,retry}=usePage<ClientOrderRow,ClientOverviewPage>('/clients/'+id+'/overview',query,revision);
+ const {result,error,errorStatus,busy,retry}=usePage<ClientOrderRow,ClientOverviewPage>('/clients/'+id+'/overview',query,revision);
+ useEffect(()=>{if([401,403].includes(errorStatus??0))onAccessLost?.();},[errorStatus,onAccessLost]);
  const client=result?.client,summary=result?.summary;
  return <ModalShell title={t('Карточка клиента')} onClose={onClose} className="client-overview-modal">
   <div className="report-space client-overview">

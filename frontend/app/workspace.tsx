@@ -30,6 +30,7 @@ import { Editor } from '../features/editor';
 
 import type { Section, Modal } from '../types/workspace';
 import {WorkspaceSettings} from '../features/workspace-settings';
+import {WorkspaceSearch} from '../features/workspace-search';
 const managementSections: Section[] = ['team', 'workTime', 'documents', 'history', 'settings'];
 
 export default function Workspace() {
@@ -89,6 +90,7 @@ const navigation = [
     setModal(null); setToast(message);
     try { await refresh(); setUser(await api<SessionUser>('/auth/me')); } catch { setError(t("Изменения сохранены, но не удалось обновить экран. Нажмите «Обновить».")); }
   }
+  function accessLost(){setUser(null);setData(emptyData);setModal(null);setClientOverviewId(null);setError('Сессия истекла или права изменились. Войдите снова.');}
   if (boot) return <div className="boot"><Brand /><LoaderCircle className="spin" /><p>{t("Открываем рабочее пространство…")}</p></div>;
   if (!user) return <Login initialError={t(error)} onLogin={async () => { const session=await api<SessionUser>('/auth/me');setUser(session);setSection('overview'); try { if(session.role==='OWNER')await refresh(); } catch (e) { setError((e as Error).message); } }} />;
   if(user.role==='EMPLOYEE')return <EmployeeWorkspace user={user} onExit={()=>{setUser(null);setData(emptyData);setError('');}}/>;
@@ -119,7 +121,7 @@ const navigation = [
       <div className="sidebar-bottom">
       <div className="profile"><span className="user-avatar">{t("В")}</span><div><strong>{user.name}</strong><span>{t("Владелец компании")}</span></div><button aria-label={t("Выйти")} className="icon-button" onClick={async () => { try { await api('/auth/logout', { method: 'POST' }); setUser(null); setData(emptyData); } catch (e) { setError((e as Error).message); } }}><LogOut size={17} /></button></div></div>
     </WorkspaceNavigation>
-    <div className="main-shell"><header className="topbar"><div className="breadcrumb"><button className="icon-button mobile-menu" aria-label={t("Меню")} aria-expanded={mobileMenu} aria-haspopup="dialog" aria-controls={mobileMenu ? "workspace-navigation" : undefined} onClick={() => setMobileMenu(!mobileMenu)}><Menu size={22} /></button><span>{t("Рабочее пространство")}</span><ChevronRight size={14} /><strong>{selectedNav.label}</strong></div><div className="topbar-right"><NotificationCenter key={user.id} userId={user.id} onSessionExpired={()=>{setUser(null);setData(emptyData);}}/><LanguageSwitcher /><span className="demo-pill">{user.organization.currency}</span><span className="top-date"><CalendarDays size={16} />{formatDate(new Date(), { day: 'numeric', month: 'short', timeZone: 'Asia/Almaty' })}</span></div></header>
+    <div className="main-shell"><header className="topbar"><div className="breadcrumb"><button className="icon-button mobile-menu" aria-label={t("Меню")} aria-expanded={mobileMenu} aria-haspopup="dialog" aria-controls={mobileMenu ? "workspace-navigation" : undefined} onClick={() => setMobileMenu(!mobileMenu)}><Menu size={22} /></button><span>{t("Рабочее пространство")}</span><ChevronRight size={14} /><strong>{selectedNav.label}</strong></div><div className="topbar-right"><WorkspaceSearch key={user.id} onOrder={order=>setModal({kind:'details',order})} onClient={setClientOverviewId} onNavigate={navigate} onAccessLost={accessLost}/><NotificationCenter key={user.id} userId={user.id} onSessionExpired={()=>{setUser(null);setData(emptyData);}}/><LanguageSwitcher /><span className="demo-pill">{user.organization.currency}</span><span className="top-date"><CalendarDays size={16} />{formatDate(new Date(), { day: 'numeric', month: 'short', timeZone: 'Asia/Almaty' })}</span></div></header>
     <main>
       {error && <div className="alert" role="alert">{t(error)}<button onClick={() => refresh().catch(e => setError(e.message))}>{t("Обновить")}</button></div>}
       <div className="page-heading"><div><p className="eyebrow">{section === 'overview' ? day : t("{0} / РАБОЧЕЕ ПРОСТРАНСТВО", user.organization.name)}</p><h1>{section === 'overview' ? t("Всё под контролем.") : selectedNav.label}</h1><p className="page-subtitle">{({ overview: t("Ваш бизнес в деталях. Главное — на одном экране."), clients: t("Люди и компании, с которыми вы работаете."), orders: t("От первого обращения до выполненной работы."), finances: t("Поступления и расходы без потерянных деталей."), documents: t("Документы, связанные с вашими заказами."), tasks:t('Договорённости, исполнители и сроки в одном месте.'),team:t('Люди, с которыми вы строите бизнес.'),workTime:t('Запись и проверка фактически отработанных часов.'),history:t('Кто и когда изменил данные'), settings:t("Данные компании для вашего пространства и документов.") })[section]}</p></div>
@@ -153,7 +155,7 @@ const navigation = [
     </main></div>
     {toast && <div className="toast" role="status"><CheckCircle2 size={19} />{t(toast)}</div>}
     {modal && <Editor key={`${modal.kind}-${modal.order?.id ?? modal.client?.id ?? ''}`} modal={modal} close={() => setModal(null)} saved={saved} setModal={setModal} onDataChange={()=>{refresh().catch(e=>setError(e.message));}} />}
-    {clientOverviewId&&<ClientOverview key={clientOverviewId} id={clientOverviewId} revision={data} onClose={()=>setClientOverviewId(null)} onEdit={client=>{setClientOverviewId(null);setModal({kind:'client',client});}} onOrder={id=>{setClientOverviewId(null);openOrder({id});}}/>}
+    {clientOverviewId&&<ClientOverview key={clientOverviewId} id={clientOverviewId} revision={data} onAccessLost={accessLost} onClose={()=>setClientOverviewId(null)} onEdit={client=>{setClientOverviewId(null);setModal({kind:'client',client});}} onOrder={id=>{setClientOverviewId(null);openOrder({id});}}/>}
     {messageOpen&&<MessageOrder close={()=>setMessageOpen(false)} created={async id=>{setMessageOpen(false);setToast(t('Заказ создан'));try{await refresh();await openOrder({id});}catch(e){setError((e as Error).message);}}}/>}
   </div>;
 }

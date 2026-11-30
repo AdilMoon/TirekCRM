@@ -87,6 +87,6 @@ test('owner-only scope, strict query, error recovery and revoked access clear th
  await expect(dialog.getByRole('heading',{name:'Клиент обзор QA <script>',exact:true})).toHaveCount(0);
  await page.unroute('**/api/clients/*/overview?*');await dialog.getByRole('alert').getByRole('button',{name:'Обновить',exact:true}).click();await expect(dialog.getByRole('alert')).toHaveCount(0);
  await history.getByRole('textbox',{name:'Поиск',exact:true}).fill("x' OR 1=1 --");await expect(dialog.getByText('Заказов с этими фильтрами нет.',{exact:true})).toBeVisible();
- await db.user.update({where:{id:ownerId},data:{role:'EMPLOYEE'}});await history.getByRole('button',{name:'Обновить',exact:true}).click();await expect(dialog.getByRole('alert')).toContainText('Недостаточно прав');
- await expect(dialog.getByRole('heading',{name:'Клиент обзор QA <script>',exact:true})).toHaveCount(0);
+ await db.user.update({where:{id:ownerId},data:{role:'EMPLOYEE'}});await history.getByRole('button',{name:'Обновить',exact:true}).click();await expect(page.locator('.login-form')).toBeVisible();
+ await expect(dialog).toHaveCount(0);await expect(page.getByText('Клиент обзор QA <script>',{exact:true})).toHaveCount(0);
 });

@@ -35,7 +35,7 @@ async function openHub(page:Page,title='Documents A QA'){
 test('order scope, creation and popup annulment keep the registry current',async({page,context},testInfo)=>{
  await login(context);const hub=await openHub(page);
  await expect(hub.getByRole('row')).toHaveCount(21);await hub.getByRole('button',{name:'Далее',exact:true}).click();await expect(hub.getByRole('row')).toHaveCount(8);
- await hub.getByRole('combobox',{name:'Вид документа',exact:true}).selectOption('INVOICE_DRAFT');await expect(hub.getByRole('row')).toHaveCount(15);
+ await hub.locator('summary').filter({hasText:'Фильтры документов'}).click();await hub.getByRole('combobox',{name:'Вид документа',exact:true}).selectOption('INVOICE_DRAFT');await expect(hub.getByRole('row')).toHaveCount(15);
  await hub.getByRole('textbox',{name:'Поиск',exact:true}).fill('OTHER ORDER DOCUMENT');await expect(hub.getByText('За выбранный период и с этими фильтрами записей нет.',{exact:true})).toBeVisible();
  await hub.getByRole('button',{name:'Сбросить фильтры',exact:true}).click();await hub.getByRole('button',{name:'Создать счёт',exact:true}).click();
  await expect(page.getByRole('dialog')).toHaveCount(1);await page.getByLabel('Оплатить до',{exact:true}).fill('2099-01-01');await page.getByLabel('Примечание к счёту',{exact:true}).fill('Created from order hub');

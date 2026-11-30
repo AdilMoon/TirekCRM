@@ -51,7 +51,7 @@ test('requisites, invoice creation, snapshot print and RU KK EN mobile layout',a
  await page.getByLabel('Примечание к счёту',{exact:true}).fill('Payment <script>alert(1)</script>\nSecond line');
  await page.getByRole('button',{name:'Создать счёт',exact:true}).last().click();
  await expect(page.getByRole('dialog')).toHaveCount(0);
- await page.getByRole('combobox',{name:'Вид документа',exact:true}).selectOption('INVOICE_DRAFT');
+ await page.locator('summary').filter({hasText:'Фильтры документов'}).click();await page.getByRole('combobox',{name:'Вид документа',exact:true}).selectOption('INVOICE_DRAFT');
  await expect(page.getByRole('cell',{name:'Счёт № 0001 Черновик · без подписи'})).toBeVisible();
  const [doc]=await Promise.all([page.waitForEvent('popup'),page.getByRole('link',{name:'Открыть',exact:true}).click()]);
  await expect(doc.getByRole('heading',{name:'Счёт на оплату',exact:true})).toBeVisible();
@@ -136,7 +136,7 @@ test('annulment survives lost response, is visible in registry and in RU KK EN p
  await page.screenshot({path:testInfo.outputPath('annulled-print.png'),fullPage:true});
  await page.emulateMedia({media:'screen'});await page.setViewportSize({width:1280,height:900});await page.goto('/');
  await navigateWorkspace(page,'Документы');
- await page.getByRole('combobox',{name:'Статус документа',exact:true}).selectOption('ANNULLED');
+ await page.locator('summary').filter({hasText:'Фильтры документов'}).click();await page.getByRole('combobox',{name:'Статус документа',exact:true}).selectOption('ANNULLED');
  await expect(page.getByRole('cell',{name:'Счёт № 0001 Черновик аннулирован'})).toBeVisible();
  await page.getByRole('combobox',{name:'Статус документа',exact:true}).selectOption('DRAFT');
  await expect(page.getByRole('link',{name:'Открыть',exact:true})).toHaveCount(0);

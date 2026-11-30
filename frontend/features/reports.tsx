@@ -2,7 +2,8 @@
 import {FinancialOperationDialog} from './financial-operation';
 import { ExpenseReceipts } from './expense-receipts';
 import { MaterialLots } from './material-lots';
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
+import {watchDocumentChanges} from '../lib/document-events';
 import { ArrowDownLeft,ArrowUpRight,Download,FileText,Wallet } from 'lucide-react';
 import { expenseLabels,type Movement,type MovementPage,type DocumentRecord } from '@tirek/contracts';
 import { useI18n } from '../i18n/provider';
@@ -76,14 +77,18 @@ export function FinanceReport({revision,onOrder,onChanged}:{revision:unknown;onO
  {selected&&<FinancialOperationDialog key={selected.kind+selected.id} {...selected} onOrder={onOrder} onExpense={id=>setSelected({id,kind:'EXPENSE'})} onClose={()=>{setSelected(null);retry();}} onSaved={()=>{retry();onChanged();}}/>}
  </div>;
 }
-export function DocumentDirectory({revision}:{revision:unknown}){
+export function DocumentDirectory({revision,orderId,onUnavailable}:{revision:unknown;orderId?:string;onUnavailable?:()=>void}){
  const {t,formatMoney,formatDate}=useI18n(),filters=useFilters();
  const [kind,setKind]=useState(''),[status,setStatus]=useState('');
- const {result,error,busy,retry}=usePage<DocumentRecord>('/documents/search',new URLSearchParams({...filters.params,...(kind?{kind}:{}),...(status?{status}:{})}).toString(),revision);
+ const {result,error,errorStatus,busy,retry}=usePage<DocumentRecord>('/documents/search',new URLSearchParams({...filters.params,...(orderId?{orderId}:{}),...(kind?{kind}:{}),...(status?{status}:{})}).toString(),revision);
+ useEffect(()=>{if([401,403,404].includes(errorStatus??0))onUnavailable?.();},[errorStatus,onUnavailable]);
+ useEffect(()=>{const refresh=()=>{if(document.visibilityState==='visible')retry();};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};},[retry]);
+ useEffect(()=>watchDocumentChanges(retry),[retry]);
+ useEffect(()=>{if(result&&!busy&&result.page===filters.page&&filters.page>Math.max(1,result.pages))filters.setPage(Math.max(1,result.pages));},[result,busy,filters.page,filters.setPage]);
  const reportError=filters.invalid?'Начало периода позже окончания':error;
- return <div className="report-space"><div className="info-banner"><FileText size={21}/><div><strong>{t('Счета и акты по вашим заказам')}</strong><p>{t('Счёт — для оплаты заказа, акт — для выполненной работы. Сохранённые реквизиты и суммы не меняются; доступна печать и PDF.')}</p></div></div>
- <section className="panel" aria-busy={busy}><div className="panel-heading"><div><h2>{t('Счета и акты')}</h2><p>{t('Поиск по данным, сохранённым в документе')}</p></div><span className="subtle-pill">{t('Черновики')}</span></div>
- <div className="table-toolbar"><Period filters={filters} reset={()=>{filters.reset();setKind('');setStatus('');}}/><label className="filter-label">{t('Вид документа')}<select value={kind} onChange={e=>{setKind(e.target.value);filters.setPage(1);}}><option value="">{t('Все документы')}</option><option value="INVOICE_DRAFT">{t('Счета на оплату')}</option><option value="ACT_DRAFT">{t('Акты выполненных работ')}</option></select></label><label className="filter-label">{t('Статус документа')}<select value={status} onChange={e=>{setStatus(e.target.value);filters.setPage(1);}}><option value="">{t('Все статусы')}</option><option value="DRAFT">{t('Черновики')}</option><option value="ANNULLED">{t('Аннулированные')}</option></select></label><SearchBox value={filters.q} setValue={filters.setQ} placeholder={t('Номер документа, заказ или клиент')}/></div>
+ return <div className="report-space">{!orderId&&<div className="info-banner"><FileText size={21}/><div><strong>{t('Счета и акты по вашим заказам')}</strong><p>{t('Счёт — для оплаты заказа, акт — для выполненной работы. Сохранённые реквизиты и суммы не меняются; доступна печать и PDF.')}</p></div></div>}
+ <section className="panel" aria-busy={busy}><div className="panel-heading"><div><h2>{t('Счета и акты')}</h2><p>{t('Поиск по данным, сохранённым в документе')}</p></div><div className="document-directory-actions"><span className="subtle-pill">{t('Черновики')}</span><button className="button secondary" onClick={retry} disabled={busy}>{t('Обновить')}</button></div></div>
+ <div className="table-toolbar"><Period filters={filters} reset={()=>{filters.reset();setKind('');setStatus('');}}/><label className="filter-label">{t('Вид документа')}<select aria-label={t("Вид документа")} value={kind} onChange={e=>{setKind(e.target.value);filters.setPage(1);}}><option value="">{t('Все документы')}</option><option value="INVOICE_DRAFT">{t('Счета на оплату')}</option><option value="ACT_DRAFT">{t('Акты выполненных работ')}</option></select></label><label className="filter-label">{t('Статус документа')}<select aria-label={t("Статус документа")} value={status} onChange={e=>{setStatus(e.target.value);filters.setPage(1);}}><option value="">{t('Все статусы')}</option><option value="DRAFT">{t('Черновики')}</option><option value="ANNULLED">{t('Аннулированные')}</option></select></label><SearchBox value={filters.q} setValue={filters.setQ} placeholder={t('Номер документа, заказ или клиент')}/></div>
  {reportError&&<div className="alert" role="alert">{t(reportError)}<button onClick={retry}>{t('Обновить')}</button></div>}
  <div className="table-wrap"><table className="report-table"><thead><tr><th>{t('Документ')}</th><th>{t('Клиент')}</th><th>{t('Заказ')}</th><th>{t('Дата')}</th><th>{t('Сумма')}</th><th/></tr></thead><tbody>{result?.items.map(doc=><tr key={doc.id}>
  <td data-label={t('Документ')}><strong>{t(doc.kind==='INVOICE_DRAFT'?'Счёт №':'Акт №')} {String(doc.number).padStart(4,'0')}</strong><small className="cell-sub">{t(doc.status==='ANNULLED'?'Черновик аннулирован':'Черновик · без подписи')}</small></td>

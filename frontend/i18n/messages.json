@@ -1,4 +1,8 @@
 {
+  "Черновик уже аннулирован. Откройте документы заказа.": {"kk":"Жоба жойылған. Тапсырыс құжаттарын ашыңыз.","en":"The draft has already been annulled. Open the order documents."},
+  "Документы заказа": {"kk":"Тапсырыс құжаттары","en":"Order documents"},
+  "Только документы этого заказа. Сумма счёта — снимок на дату создания; несколько счетов не увеличивают долг заказа.": {"kk":"Тек осы тапсырыстың құжаттары. Шот сомасы жасалған күнгі күйді көрсетеді; бірнеше шот тапсырыс берешегін көбейтпейді.","en":"Only this order’s documents. An invoice records the amount at creation; multiple invoices do not increase the order balance."},
+  "Ответ не получен. Повтор создаст тот же акт без дублирования. Перед новым запросом проверьте документы заказа.": {"kk":"Жауап алынбады. Қайталау сол актіні қайталамай қайтарады. Жаңа сұрау алдында тапсырыс құжаттарын тексеріңіз.","en":"No response received. Retrying returns the same act without a duplicate. Check the order documents before making a new request."},
   "Оплаты и расходы": {"kk":"Төлемдер мен шығындар","en":"Payments and expenses"},
   "Оплаты и расходы заказа": {"kk":"Тапсырыс төлемдері мен шығындары","en":"Order payments and expenses"},
   "К заказу": {"kk":"Тапсырысқа оралу","en":"Back to order"},

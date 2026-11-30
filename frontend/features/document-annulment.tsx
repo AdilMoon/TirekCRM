@@ -4,6 +4,7 @@ import {annulDocumentSchema,type AnnulDocumentInput,type PrintableDocument} from
 import {ModalShell} from '../components/ui';
 import {useI18n} from '../i18n/provider';
 import {api} from '../lib/api';
+import {notifyDocumentChange} from '../lib/document-events';
 
 export function DocumentAnnulment({doc,onClose,onSaved}:{doc:PrintableDocument;onClose:()=>void;onSaved:(doc:PrintableDocument)=>void}){
  const {t}=useI18n(),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[locked,setLocked]=useState(false);
@@ -14,7 +15,7 @@ export function DocumentAnnulment({doc,onClose,onSaved}:{doc:PrintableDocument;o
   const parsed=annulDocumentSchema.safeParse(pending.current??{version:doc.version,reason,idempotencyKey:crypto.randomUUID()});
   if(!parsed.success){setError('Укажите причину: от 3 до 500 символов');return;}
   pending.current=parsed.data;sending.current=true;setBusy(true);setLocked(true);setError('');
-  try{onSaved(await api<PrintableDocument>('/documents/'+doc.id+'/annul',{method:'POST',body:JSON.stringify(pending.current)}));}
+  try{const value=await api<PrintableDocument>('/documents/'+doc.id+'/annul',{method:'POST',body:JSON.stringify(pending.current)});notifyDocumentChange();onSaved(value);}
   catch(e){setError(e instanceof Error?e.message:'Не удалось связаться с сервером');}
   finally{sending.current=false;setBusy(false);}
  }

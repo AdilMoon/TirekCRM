@@ -1,7 +1,8 @@
 import {movementSource,receivedSql,expensesSql,cashFlowSql} from '../finance/ledger';
 import {paidCents,paymentsWithRefunds} from '../../common/paid';
 import { recordExpense } from '../finance/expense-writer';
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException,ForbiddenException } from '@nestjs/common';
+import type {ActDraftInput} from '@tirek/contracts';
 import { Prisma } from '@prisma/client';
 import { ClientInput, UpdateClientInput, OrganizationRecord, OrderInput, PaymentInput, ExpenseInput, Stage, stages, DocumentSnapshot, UpdateOrderInput } from '@tirek/contracts';
 import { Database } from '../../database/database.service';
@@ -197,19 +198,30 @@ export class CrmService {
     if (!doc) throw new NotFoundException('Документ не найден');
     return doc;
   }
-  async createDocument(org: string, orderId: string, actor:Actor) {
+  async createDocument(org: string, orderId: string, actor:Actor,input?:ActDraftInput) {
     return this.transaction(async tx => {
+      if(actor.organizationId!==org||!await tx.user.findFirst({where:{id:actor.id,organizationId:org,role:'OWNER',isActive:true}}))throw new ForbiddenException('Недостаточно прав');
+      if(input){
+        const previous=await tx.document.findUnique({where:{organizationId_idempotencyKey:{organizationId:org,idempotencyKey:input.idempotencyKey}}});
+        if(previous){
+          const act=(previous.snapshot as unknown as DocumentSnapshot).act;
+          if(previous.kind!=='ACT_DRAFT'||previous.orderId!==orderId||act?.orderVersion!==input.orderVersion)throw new ConflictException('Этот ключ уже использован для другого документа');
+          return previous;
+        }
+      }
       const order = await tx.order.findFirst({ where: { id: orderId, organizationId: org }, include: orderInclude });
       if (!order) throw new NotFoundException('Заказ не найден');
+      if(input&&order.version!==input.orderVersion)throw new ConflictException('Заказ уже изменён. Откройте его заново');
       if (order.status !== 'COMPLETED') throw new ConflictException('Акт доступен после выполнения заказа');
       const organization = await tx.organization.update({ where: { id: org }, data: { documentSeq: { increment: 1 } } });
       const snapshot: DocumentSnapshot = {
+        ...(input?{act:{orderVersion:input.orderVersion}}:{}),
         organization: organizationRequisites(organization),
         client: clientRequisites(order.client),
         orderNumber: order.number, title: order.title, total: amount(order.total),
         items: order.items.map(item => ({ description: item.description, quantity: item.quantity, unitPrice: amount(item.unitPrice), total: amount(item.total) })),
       };
-      const document=await tx.document.create({data:{organizationId:org,orderId,number:organization.documentSeq,snapshot:snapshot as unknown as Prisma.InputJsonValue}});
+      const document=await tx.document.create({data:{organizationId:org,orderId,number:organization.documentSeq,idempotencyKey:input?.idempotencyKey,snapshot:snapshot as unknown as Prisma.InputJsonValue}});
       await this.audit.record(tx,actor,'ORDER',orderId,'DOCUMENT_CREATED',{number:order.number,documentNumber:document.number,documentId:document.id});
       return document;
     });

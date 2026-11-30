@@ -106,6 +106,7 @@ export interface Movement { id: string; kind: 'INCOME' | 'EXPENSE' | 'REFUND' | 
 export type DocumentStatus='DRAFT'|'ANNULLED';
 export interface DocumentRecord { status:DocumentStatus; version:number; id: string; number: number; kind: 'ACT_DRAFT' | 'INVOICE_DRAFT'; orderId: string; orderNumber: number; clientName: string; total: string; createdAt: string }
 export interface DocumentSnapshot {
+  act?:{orderVersion:number};
   organization: { name: string; address: string; businessId: string; bankName?:string; iban?:string; bic?:string };
   client: Omit<ClientInput,'businessId'|'bankName'|'iban'|'bic'> & Partial<Pick<ClientInput,'businessId'|'bankName'|'iban'|'bic'>>;
   invoice?:{orderVersion:number;dueDate:string|null;note:string;paid:string;amountDue:string;currency:'KZT'};
@@ -257,6 +258,10 @@ export const invoiceSchema=z.object({
  note:z.string().trim().max(500).refine(value=>!(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)), 'Недопустимые символы в реквизитах').default(''),
 }).strict();
 export type InvoiceInput=z.infer<typeof invoiceSchema>;
+export const actDraftSchema=z.object({orderVersion:z.number().int().min(1).max(2147483647),idempotencyKey:z.uuid().transform(value=>value.toLowerCase())}).strict();
+// Empty input remains compatible with older clients; current UI always sends a key.
+export const actCreationSchema=z.union([actDraftSchema,z.object({}).strict().transform(()=>undefined)]);
+export type ActDraftInput=z.infer<typeof actDraftSchema>;
 
 export const annulDocumentSchema=z.object({
  version:z.number().int().min(1).max(2147483647),idempotencyKey:z.uuid().transform(value=>value.toLowerCase()),

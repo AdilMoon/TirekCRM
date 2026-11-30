@@ -9,6 +9,7 @@ import { Database } from '../../database/database.service';
 import { AuthRequest, SessionGuard } from '../../auth/session.guard';
 import { CrmService } from './crm.service';
 import { SearchService } from './search.service';
+import {actCreationSchema} from '@tirek/contracts';
 
 @ApiTags('CRM')
 @Controller()
@@ -35,5 +36,8 @@ export class ApiController {
   @Get('movements') movements(@Req() req: AuthRequest) { return this.crm.movements(req.user.organizationId); }
   @Get('documents') documents(@Req() req: AuthRequest) { return this.crm.documents(req.user.organizationId); }
   @Get('documents/:id') document(@Req() req: AuthRequest, @Param('id', ParseUUIDPipe) id: string) { return this.crm.document(req.user.organizationId, id); }
-  @Post('orders/:id/documents') createDocument(@Req() req: AuthRequest, @Param('id', ParseUUIDPipe) id: string) { return this.crm.createDocument(req.user.organizationId, id, req.user); }
+  @Post('orders/:id/documents') createDocument(@Req() req: AuthRequest, @Param('id', ParseUUIDPipe) id: string,@Body() body:unknown) {
+    const input=actCreationSchema.parse(body??{});
+    return this.crm.createDocument(req.user.organizationId,id.toLowerCase(),req.user,input);
+  }
 }

@@ -18,8 +18,8 @@ export function InvoiceEditor({initial,close,saved}:{initial?:Order;close:()=>vo
   const request=pending.current??{orderId:order.id,body:{orderVersion:order.version,dueDate:String(form.get('dueDate')??'')||null,note:String(form.get('note')??'').trim(),idempotencyKey:crypto.randomUUID()}};
   pending.current=request;setBusy(true);setError('');
   try{
-   await api('/orders/'+request.orderId+'/invoices',{method:'POST',body:JSON.stringify(request.body)});
-   await saved(t('Счёт на оплату создан'));
+   const doc=await api<{status:string}>('/orders/'+request.orderId+'/invoices',{method:'POST',body:JSON.stringify(request.body)});
+   await saved(t(doc.status==='ANNULLED'?'Черновик уже аннулирован. Откройте документы заказа.':'Счёт на оплату создан'));
   }catch(e){
    const status=(e as Error&{status?:number}).status;
    if(!uncertain&&status&&status>=400&&status<500){pending.current=null;setUncertain(false);}else setUncertain(true);

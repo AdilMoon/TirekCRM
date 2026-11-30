@@ -136,6 +136,12 @@ export type OrderQuery = z.infer<typeof orderQuerySchema>;
 export type AuditQuery = z.infer<typeof auditQuerySchema>;
 export type UpdateOrderInput = z.infer<typeof updateOrderSchema>;
 export interface PageResult<T> { items:T[]; page:number; pageSize:number; total:number; pages:number }
+export const deadlineWindows=['ALL','OVERDUE','TODAY','UPCOMING','LATER','NO_DATE'] as const;
+export type DeadlineWindow=typeof deadlineWindows[number];
+export const orderDeadlineQuerySchema=listQuerySchema.extend({window:z.enum(deadlineWindows).default('ALL')}).strict();
+export type OrderDeadlineQuery=z.infer<typeof orderDeadlineQuerySchema>;
+export interface OrderDeadlineRow {id:string;number:number;title:string;clientName:string;status:Stage;dueDate:string|null;daysLate:number}
+export interface OrderDeadlinePage extends PageResult<OrderDeadlineRow> {today:string;summary:Record<DeadlineWindow,number>}
 export const clientOverviewQuerySchema=listQuerySchema.extend({status:z.enum(stages).optional(),unpaid:z.literal('true').optional()}).strict();
 export type ClientOverviewQuery=z.infer<typeof clientOverviewQuerySchema>;
 export interface ClientOrderRow {

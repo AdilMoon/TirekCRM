@@ -9,5 +9,7 @@ import {OrderQualityService} from './order-quality.service';
 import {OrderQualityController} from './order-quality.controller';
 import {ClientOverviewController} from './client-overview.controller';
 import {ClientOverviewService} from './client-overview.service';
-@Module({imports:[DatabaseModule,AuthModule,AuditModule],controllers:[ApiController,OrderQualityController,ClientOverviewController],providers:[CrmService,SearchService,OrderQualityService,ClientOverviewService]})
+import {OrderDeadlinesController} from './order-deadlines.controller';
+import {OrderDeadlinesService} from './order-deadlines.service';
+@Module({imports:[DatabaseModule,AuthModule,AuditModule],controllers:[ApiController,OrderQualityController,ClientOverviewController,OrderDeadlinesController],providers:[CrmService,SearchService,OrderQualityService,ClientOverviewService,OrderDeadlinesService]})
 export class CrmModule {}

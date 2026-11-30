@@ -107,6 +107,7 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SERVER_ROOT_URL: http://localhost:3100/
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/tirek.json
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
       GF_SECURITY_SECRET_KEY__FILE: /run/secrets/grafana_secret_key
       GF_USERS_ALLOW_SIGN_UP: "false"
@@ -139,6 +140,31 @@ services:
     networks: [default, monitoring]
     depends_on:
       ca-export: {condition: service_completed_successfully}
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    profiles: [monitoring]
+    restart: unless-stopped
+    mem_limit: 128m
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --data.retention=120h
+      - --web.external-url=http://localhost:9093
+      - --cluster.listen-address=
+      - --log.level=warn
+    ports: ["127.0.0.1:9093:9093"]
+    volumes:
+      - ./.local/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./scripts/monitoring/telegram.tmpl:/etc/alertmanager/telegram.tmpl:ro
+      - alertmanager_data:/alertmanager
+    secrets: [alert_telegram_token, alert_telegram_chat]
+    networks: [monitoring, monitoring_access]
+    healthcheck:
+      test: ["CMD", "amtool", "check-config", "/etc/alertmanager/alertmanager.yml"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
 
   ca-export:
     image: caddy:2-alpine
@@ -173,6 +199,7 @@ networks:
     internal: true
 
 volumes:
+  alertmanager_data:
   caddy_public_ca:
   prometheus_data:
   grafana_data:
@@ -180,6 +207,10 @@ volumes:
   caddy_data:
 
 secrets:
+  alert_telegram_token:
+    file: ./.local/monitoring/telegram-bot-token
+  alert_telegram_chat:
+    file: ./.local/monitoring/telegram-chat-id
   metrics_token:
     file: ./.local/monitoring/metrics-token
   grafana_password:

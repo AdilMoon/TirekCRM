@@ -1,0 +1,23 @@
+global:
+  resolve_timeout: 5m
+templates:
+  - /etc/alertmanager/telegram.tmpl
+route:
+  receiver: discard
+  group_by: [alertname, component, channel, severity, test_run]
+  group_wait: 15s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - receiver: telegram-admin
+      matchers:
+        - 'alertname=~"Tirek(ApiDown|DatabaseUnavailable|CollectionStale|PageUnavailable|ApiErrors|DeliveryBacklog|TelegramPollStale|DeliveryFailed|MonitoringTest)"'
+receivers:
+  - name: discard
+  - name: telegram-admin
+    telegram_configs:
+      - bot_token_file: /run/secrets/alert_telegram_token
+        chat_id_file: /run/secrets/alert_telegram_chat
+        send_resolved: true
+        parse_mode: ""
+        message: '{{ template "tirek.telegram" . }}'

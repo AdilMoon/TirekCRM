@@ -18,7 +18,7 @@ test('local monitoring dashboards show live API, database and TLS probes',async(
     const response=await context.request.get(prometheus+'/api/v1/targets');
     if(!response.ok())return false;
     const targets=(await response.json()).data.activeTargets;
-    return targets.length===3&&targets.every((target:any)=>target.health==='up');
+    return targets.length===4&&targets.every((target:any)=>target.health==='up');
   },{timeout:90000,intervals:[2000]}).toBe(true);
   const query=await context.request.get(grafana+'/api/datasources/proxy/uid/tirek-prometheus/api/v1/query?query=tirek_database_up');
   expect(query.status()).toBe(200);
@@ -28,9 +28,11 @@ test('local monitoring dashboards show live API, database and TLS probes',async(
     const probes=await (await context.request.get(prometheus+'/api/v1/query?query=probe_success')).json();
     return probes.data.result.length===2&&probes.data.result.every((sample:any)=>sample.value[1]==='1');
   },{timeout:60000,intervals:[2000]}).toBe(true);
-  await page.goto(grafana+'/d/tirek-operations');
+  await page.goto(grafana+'/');
   await expect(page).toHaveTitle(/TirekCRM/);
   await expect(page.getByText('PostgreSQL доступен',{exact:true}).first()).toBeVisible();
   await expect(page.getByText('HTTPS и сайт',{exact:true}).first()).toBeVisible();
+  await expect(page.getByText('Активные алерты',{exact:true}).first()).toBeVisible();
+  await expect.poll(()=>page.getByText('1',{exact:true}).count(),{timeout:30000}).toBeGreaterThanOrEqual(2);
   await page.screenshot({path:testInfo.outputPath('tirek-monitoring.png')});
 });

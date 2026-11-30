@@ -1,0 +1,14 @@
+{{ define "tirek.telegram" -}}
+TirekCRM · {{ if eq .Status "resolved" }}ВОССТАНОВЛЕНО{{ else }}ТРЕБУЕТ ВНИМАНИЯ{{ end }}
+{{ range $index, $alert := .Alerts }}{{ if lt $index 6 }}
+{{ if eq .Status "resolved" }}✅{{ else }}⚠️{{ end }} {{ if eq .Labels.alertname "TirekApiDown" }}API недоступен для мониторинга{{ else if eq .Labels.alertname "TirekDatabaseUnavailable" }}Не удаётся проверить PostgreSQL{{ else if eq .Labels.alertname "TirekCollectionStale" }}Данные мониторинга устарели{{ else if eq .Labels.alertname "TirekPageUnavailable" }}Сайт или HTTPS недоступны{{ else if eq .Labels.alertname "TirekApiErrors" }}Повысилась доля ошибок сервера{{ else if eq .Labels.alertname "TirekDeliveryBacklog" }}Задерживается доставка уведомлений{{ else if eq .Labels.alertname "TirekTelegramPollStale" }}Бот давно не получал обновления{{ else if eq .Labels.alertname "TirekDeliveryFailed" }}Есть окончательные ошибки доставки{{ else if eq .Labels.alertname "TirekMonitoringTest" }}Проверка доставки алертов — учебный сигнал, не реальный сбой{{ else }}Сигнал мониторинга{{ end }}
+{{ if eq .Labels.component "https" }}Компонент: HTTPS
+{{ else if eq .Labels.component "web" }}Компонент: сайт
+{{ end }}{{ if eq .Labels.channel "telegram" }}Канал: Telegram
+{{ else if eq .Labels.channel "gmail" }}Канал: Gmail
+{{ end }}{{ end }}{{ end }}
+{{ if gt (len .Alerts) 6 }}В группе {{ len .Alerts }} сигналов; показаны первые 6.
+{{ end }}
+Grafana на этом компьютере:
+http://localhost:3100/d/tirek-operations
+{{- end }}

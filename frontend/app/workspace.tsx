@@ -152,7 +152,7 @@ const navigation = [
 <footer className="page-footer"><span>{t("Tirek · опора вашего бизнеса")}</span><span>{refreshing ? t("Обновляем данные…") : t("Данные вашего рабочего пространства")}</span></footer>
     </main></div>
     {toast && <div className="toast" role="status"><CheckCircle2 size={19} />{t(toast)}</div>}
-    {modal && <Editor key={`${modal.kind}-${modal.order?.id ?? modal.client?.id ?? ''}`} modal={modal} close={() => setModal(null)} saved={saved} setModal={setModal} />}
+    {modal && <Editor key={`${modal.kind}-${modal.order?.id ?? modal.client?.id ?? ''}`} modal={modal} close={() => setModal(null)} saved={saved} setModal={setModal} onFinancialChange={()=>{refresh().catch(e=>setError(e.message));}} />}
     {clientOverviewId&&<ClientOverview key={clientOverviewId} id={clientOverviewId} revision={data} onClose={()=>setClientOverviewId(null)} onEdit={client=>{setClientOverviewId(null);setModal({kind:'client',client});}} onOrder={id=>{setClientOverviewId(null);openOrder({id});}}/>}
     {messageOpen&&<MessageOrder close={()=>setMessageOpen(false)} created={async id=>{setMessageOpen(false);setToast(t('Заказ создан'));try{await refresh();await openOrder({id});}catch(e){setError((e as Error).message);}}}/>}
   </div>;
